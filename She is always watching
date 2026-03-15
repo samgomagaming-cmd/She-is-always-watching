@@ -1,0 +1,612 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>She Is Always Watching You</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Creepster&family=Special+Elite&display=swap');
+
+        body {
+            background-color: #050505;
+            color: #e0e0e0;
+            font-family: 'Special Elite', cursive;
+            overflow: hidden;
+            cursor: none; /* Hide default cursor for immersion */
+        }
+
+        /* Custom Cursor */
+        #custom-cursor {
+            position: fixed;
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(255, 0, 0, 0.5);
+            border-radius: 50%;
+            pointer-events: none;
+            transform: translate(-50%, -50%);
+            z-index: 9999;
+            transition: width 0.2s, height 0.2s, background-color 0.2s;
+            mix-blend-mode: difference;
+        }
+
+        /* Glitch Effect */
+        .glitch {
+            position: relative;
+            color: white;
+            font-family: 'Creepster', cursive;
+        }
+        
+        .glitch::before, .glitch::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #050505;
+        }
+        
+        .glitch::before {
+            left: 2px;
+            text-shadow: -1px 0 #ff00c1;
+            clip: rect(44px, 450px, 56px, 0);
+            animation: glitch-anim-1 5s infinite linear alternate-reverse;
+        }
+        
+        .glitch::after {
+            left: -2px;
+            text-shadow: -1px 0 #00fff9;
+            clip: rect(44px, 450px, 56px, 0);
+            animation: glitch-anim-2 5s infinite linear alternate-reverse;
+        }
+
+        @keyframes glitch-anim-1 {
+            0% { clip: rect(30px, 9999px, 10px, 0); }
+            20% { clip: rect(80px, 9999px, 90px, 0); }
+            40% { clip: rect(10px, 9999px, 50px, 0); }
+            60% { clip: rect(40px, 9999px, 20px, 0); }
+            80% { clip: rect(70px, 9999px, 60px, 0); }
+            100% { clip: rect(20px, 9999px, 80px, 0); }
+        }
+
+        @keyframes glitch-anim-2 {
+            0% { clip: rect(10px, 9999px, 80px, 0); }
+            20% { clip: rect(50px, 9999px, 10px, 0); }
+            40% { clip: rect(90px, 9999px, 30px, 0); }
+            60% { clip: rect(20px, 9999px, 60px, 0); }
+            80% { clip: rect(60px, 9999px, 40px, 0); }
+            100% { clip: rect(30px, 9999px, 70px, 0); }
+        }
+
+        /* The Entity Container */
+        #entity-container {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 300px;
+            height: 400px;
+            opacity: 0;
+            transition: opacity 2s ease-in;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        .eye-socket {
+            position: absolute;
+            width: 80px;
+            height: 40px;
+            background: #1a1a1a;
+            border-radius: 50%;
+            overflow: hidden;
+            box-shadow: inset 0 0 20px #000;
+        }
+
+        .eye {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: #ff0000;
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 15px #ff0000;
+            transition: all 0.1s;
+        }
+
+        .pupil {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: #000;
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .mouth {
+            position: absolute;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100px;
+            height: 10px;
+            background: #000;
+            border-radius: 0 0 50px 50px;
+            border-bottom: 4px solid #330000;
+            transition: all 0.5s ease;
+            box-shadow: 0 0 10px #500;
+        }
+
+        .mouth.open {
+            height: 60px;
+            background: #220000;
+            border-bottom: 4px solid #ff0000;
+            box-shadow: 0 0 30px #ff0000;
+        }
+
+        /* Screen Shake */
+        .shake {
+            animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-4px, 0, 0); }
+            20%, 80% { transform: translate3d(6px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-8px, 0, 0); }
+            40%, 60% { transform: translate3d(8px, 0, 0); }
+        }
+
+        /* Flash Overlay */
+        #flash-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: white;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 50;
+            transition: opacity 0.1s;
+        }
+
+        /* Hidden Text */
+        .hidden-msg {
+            position: absolute;
+            color: rgba(255, 0, 0, 0.7);
+            font-size: 1.5rem;
+            pointer-events: none;
+            opacity: 0;
+            text-shadow: 0 0 5px red;
+            font-family: 'Creepster', cursive;
+        }
+
+        #jumpscare {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: black;
+            z-index: 100;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+
+        #jumpscare-face {
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, transparent 20%, #000 120%), url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="30" cy="40" r="10" fill="white"/><circle cx="70" cy="40" r="10" fill="white"/><path d="M 20 80 Q 50 100 80 80" stroke="white" stroke-width="5" fill="none"/></svg>');
+            background-size: cover;
+            background-position: center;
+            filter: contrast(200%) brightness(0.5) sepia(1) hue-rotate(-50deg) saturate(500%);
+            transform: scale(0);
+            transition: transform 0.1s;
+        }
+
+        .vignette {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            box-shadow: 0 0 150px rgba(0,0,0,0.9) inset;
+            pointer-events: none;
+            z-index: 20;
+        }
+
+        /* CRT Scanline effect */
+        .scanlines {
+            background: linear-gradient(
+                to bottom,
+                rgba(255,255,255,0),
+                rgba(255,255,255,0) 50%,
+                rgba(0,0,0,0.2) 50%,
+                rgba(0,0,0,0.2)
+            );
+            background-size: 100% 4px;
+            position: fixed;
+            top: 0; right: 0; bottom: 0; left: 0;
+            z-index: 15;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Custom Cursor -->
+    <div id="custom-cursor"></div>
+
+    <!-- Visual Effects Overlays -->
+    <div class="vignette"></div>
+    <div class="scanlines"></div>
+    <div id="flash-overlay"></div>
+
+    <!-- Start Screen -->
+    <div id="start-screen" class="fixed inset-0 flex flex-col items-center justify-center z-50 bg-black transition-opacity duration-1000">
+        <h1 class="text-6xl md:text-8xl text-red-700 mb-8 text-center glitch" data-text="She Is Always Watching You">She Is Always Watching You</h1>
+        
+        <div class="max-w-md text-center text-gray-400 mb-12 border border-red-900 p-6 bg-black bg-opacity-80 shadow-[0_0_30px_rgba(100,0,0,0.3)]">
+            <p class="text-red-500 font-bold mb-2">⚠ WARNING ⚠</p>
+            <p class="text-sm">This experience contains flashing images, loud noises, and intense psychological horror.</p>
+            <p class="text-xs mt-2 text-gray-600">Not recommended for individuals with photosensitive epilepsy, heart conditions, or anxiety disorders.</p>
+            <p class="text-xs mt-4 text-red-800">Use headphones for the best experience.</p>
+        </div>
+
+        <button id="start-btn" class="group relative px-8 py-4 bg-transparent overflow-hidden rounded-none border-2 border-red-900 text-red-600 font-bold text-xl hover:text-white transition-colors duration-300 focus:outline-none">
+            <span class="absolute w-0 h-0 transition-all duration-500 ease-out bg-red-700 rounded-full group-hover:w-96 group-hover:h-96 -ml-2 -mt-2"></span>
+            <span class="relative">START GAME</span>
+        </button>
+    </div>
+
+    <!-- Game Screen -->
+    <div id="game-screen" class="hidden fixed inset-0 w-full h-full">
+        
+        <!-- The Entity -->
+        <div id="entity-container">
+            <!-- Face Shape (Shadow) -->
+            <div class="absolute top-0 left-0 w-full h-full bg-black rounded-[40%] blur-xl opacity-80"></div>
+            
+            <!-- Eyes -->
+            <div id="eye-left" class="eye-socket" style="top: 100px; left: 40px; transform: rotate(10deg);">
+                <div class="eye"><div class="pupil"></div></div>
+            </div>
+            <div id="eye-right" class="eye-socket" style="top: 100px; right: 40px; transform: rotate(-10deg);">
+                <div class="eye"><div class="pupil"></div></div>
+            </div>
+
+            <!-- Mouth -->
+            <div id="mouth" class="mouth"></div>
+        </div>
+
+        <!-- Dynamic Text Container -->
+        <div id="text-container" class="absolute inset-0 pointer-events-none"></div>
+
+    </div>
+
+    <!-- Jumpscare Ending -->
+    <div id="jumpscare">
+        <div id="jumpscare-face"></div>
+        <h1 id="final-text" class="absolute text-6xl md:text-9xl text-white font-bold z-10 opacity-0 mix-blend-difference">LOOK BEHIND YOU</h1>
+    </div>
+
+    <script>
+        // --- Audio Controller using Tone.js ---
+        class AudioController {
+            constructor() {
+                this.initialized = false;
+                this.drone = null;
+                this.heartbeat = null;
+                this.whisper = null;
+                this.screamSynth = null;
+            }
+
+            async init() {
+                await Tone.start();
+                this.initialized = true;
+
+                // 1. Dark Ambient Drone
+                this.drone = new Tone.Oscillator(50, "sawtooth").toDestination();
+                this.drone.volume.value = -20;
+                const filter = new Tone.Filter(200, "lowpass").toDestination();
+                this.drone.connect(filter);
+                
+                // LFO to modulate filter for "breathing" sound
+                const lfo = new Tone.LFO(0.1, 100, 300).start();
+                lfo.connect(filter.frequency);
+
+                // 2. Heartbeat (Low kick)
+                this.heartbeat = new Tone.MembraneSynth({
+                    pitchDecay: 0.05,
+                    octaves: 4,
+                    oscillator: { type: "sine" },
+                    envelope: { attack: 0.001, decay: 0.4, sustain: 0.01, release: 1.4 }
+                }).toDestination();
+                this.heartbeat.volume.value = -10;
+
+                // 3. Whispering (Noise)
+                this.whisper = new Tone.Noise("pink").toDestination();
+                this.whisper.volume.value = -99; // Start silent
+                const autoFilter = new Tone.AutoFilter({
+                    frequency: "8m",
+                    min: 800,
+                    max: 15000
+                }).connect(Tone.Destination);
+                this.whisper.connect(autoFilter);
+                autoFilter.start();
+
+                // 4. Jumpscare Scream
+                this.screamSynth = new Tone.Synth({
+                    oscillator: { type: "fmsawtooth" },
+                    envelope: { attack: 0.01, decay: 0.5, sustain: 0, release: 0.5 }
+                }).toDestination();
+                this.screamSynth.volume.value = 5;
+            }
+
+            startAmbience() {
+                if(!this.initialized) return;
+                this.drone.start();
+                this.whisper.start();
+                
+                // Start heartbeat loop
+                this.heartbeatLoop = new Tone.Loop(time => {
+                    this.heartbeat.triggerAttackRelease("C1", "8n", time);
+                    // Double beat
+                    setTimeout(() => {
+                         this.heartbeat.triggerAttackRelease("C1", "8n");
+                    }, 300);
+                }, "2n").start(0);
+                
+                Tone.Transport.start();
+            }
+
+            increaseIntensity() {
+                if(!this.initialized) return;
+                // Ramp up volume and speed
+                Tone.Transport.bpm.rampTo(120, 10); // Heartbeat faster
+                this.whisper.volume.rampTo(-20, 10);
+                this.drone.volume.rampTo(-10, 5);
+            }
+
+            playWhisper(text) {
+                if(!this.initialized) return;
+                // Simulate whisper volume spike
+                this.whisper.volume.rampTo(-10, 0.1);
+                setTimeout(() => {
+                    this.whisper.volume.rampTo(-30, 2);
+                }, 1000);
+            }
+
+            playJumpscare() {
+                if(!this.initialized) return;
+                this.screamSynth.triggerAttackRelease("C2", "1n");
+                this.screamSynth.triggerAttackRelease("F#2", "1n", "+0.1");
+                this.drone.stop();
+                this.whisper.stop();
+                Tone.Transport.stop();
+            }
+        }
+
+        // --- Game Logic ---
+        const audio = new AudioController();
+        const startScreen = document.getElementById('start-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const startBtn = document.getElementById('start-btn');
+        const entityContainer = document.getElementById('entity-container');
+        const eyes = document.querySelectorAll('.eye');
+        const mouth = document.getElementById('mouth');
+        const textContainer = document.getElementById('text-container');
+        const flashOverlay = document.getElementById('flash-overlay');
+        const cursor = document.getElementById('custom-cursor');
+        const jumpscare = document.getElementById('jumpscare');
+        const jumpscareFace = document.getElementById('jumpscare-face');
+        const finalText = document.getElementById('final-text');
+
+        let mouseX = window.innerWidth / 2;
+        let mouseY = window.innerHeight / 2;
+        let gameActive = false;
+        let intensity = 0;
+
+        // Mouse Tracking
+        document.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+
+            // Custom cursor follow
+            cursor.style.left = e.clientX + 'px';
+            cursor.style.top = e.clientY + 'px';
+
+            if (gameActive) {
+                updateEyes();
+                checkProximity();
+            }
+        });
+
+        // Start Game
+        startBtn.addEventListener('click', async () => {
+            await audio.init();
+            audio.startAmbience();
+            
+            startScreen.style.opacity = 0;
+            setTimeout(() => {
+                startScreen.style.display = 'none';
+                gameScreen.classList.remove('hidden');
+                gameActive = true;
+                startSequence();
+            }, 1000);
+        });
+
+        function updateEyes() {
+            eyes.forEach(eye => {
+                const rect = eye.getBoundingClientRect();
+                const eyeCenterX = rect.left + rect.width / 2;
+                const eyeCenterY = rect.top + rect.height / 2;
+
+                const angle = Math.atan2(mouseY - eyeCenterY, mouseX - eyeCenterX);
+                const distance = Math.min(10, Math.hypot(mouseX - eyeCenterX, mouseY - eyeCenterY) / 10);
+
+                const pupil = eye.querySelector('.pupil');
+                const x = Math.cos(angle) * distance;
+                const y = Math.sin(angle) * distance;
+
+                pupil.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px))`;
+            });
+        }
+
+        function checkProximity() {
+            const rect = entityContainer.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+            const dist = Math.hypot(mouseX - centerX, mouseY - centerY);
+
+            // If mouse gets close to face
+            if (dist < 200) {
+                cursor.style.width = '40px';
+                cursor.style.height = '40px';
+                cursor.style.backgroundColor = 'rgba(255, 0, 0, 0.2)';
+            } else {
+                cursor.style.width = '20px';
+                cursor.style.height = '20px';
+                cursor.style.backgroundColor = 'transparent';
+            }
+        }
+
+        function startSequence() {
+            // Phase 1: Fade in entity
+            setTimeout(() => {
+                entityContainer.style.opacity = 1;
+                showText("I see you.", window.innerWidth/2, window.innerHeight/2 + 250);
+            }, 2000);
+
+            // Phase 2: Random events
+            setTimeout(() => {
+                scheduleRandomEvents();
+                audio.increaseIntensity();
+            }, 5000);
+
+            // Phase 3: The Ending
+            setTimeout(() => {
+                triggerEnding();
+            }, 25000); // 25 seconds of gameplay
+        }
+
+        function scheduleRandomEvents() {
+            if (!gameActive) return;
+
+            const delay = Math.random() * 3000 + 1000;
+            
+            setTimeout(() => {
+                const eventType = Math.floor(Math.random() * 4);
+                
+                switch(eventType) {
+                    case 0: // Flash
+                        flash();
+                        break;
+                    case 1: // Text
+                        const phrases = ["Don't look away.", "Behind you.", "Do not look into my eyes.", "She is here."];
+                        const txt = phrases[Math.floor(Math.random() * phrases.length)];
+                        const x = Math.random() * (window.innerWidth - 200) + 100;
+                        const y = Math.random() * (window.innerHeight - 200) + 100;
+                        showText(txt, x, y);
+                        audio.playWhisper();
+                        break;
+                    case 2: // Smile
+                        mouth.classList.add('open');
+                        setTimeout(() => mouth.classList.remove('open'), 2000);
+                        break;
+                    case 3: // Shake
+                        document.body.classList.add('shake');
+                        setTimeout(() => document.body.classList.remove('shake'), 500);
+                        break;
+                }
+
+                if (gameActive) scheduleRandomEvents();
+            }, delay);
+        }
+
+        function showText(text, x, y) {
+            const el = document.createElement('div');
+            el.classList.add('hidden-msg');
+            el.innerText = text;
+            el.style.left = x + 'px';
+            el.style.top = y + 'px';
+            el.style.transform = 'translate(-50%, -50%)';
+            textContainer.appendChild(el);
+
+            // Animate
+            requestAnimationFrame(() => {
+                el.style.opacity = 1;
+                el.style.transition = 'opacity 2s, transform 5s';
+                el.style.transform = 'translate(-50%, -50%) scale(1.2)';
+                
+                setTimeout(() => {
+                    el.style.opacity = 0;
+                    setTimeout(() => el.remove(), 2000);
+                }, 2000);
+            });
+        }
+
+        function flash() {
+            flashOverlay.style.opacity = 0.8;
+            setTimeout(() => {
+                flashOverlay.style.opacity = 0;
+            }, 50);
+            setTimeout(() => {
+                flashOverlay.style.opacity = 0.4;
+                setTimeout(() => {
+                    flashOverlay.style.opacity = 0;
+                }, 50);
+            }, 100);
+        }
+
+        function triggerEnding() {
+            gameActive = false;
+            
+            // Rapid escalation
+            const interval = setInterval(() => {
+                flash();
+                document.body.classList.add('shake');
+            }, 200);
+
+            setTimeout(() => {
+                clearInterval(interval);
+                audio.playJumpscare();
+                
+                // Show Jumpscare Screen
+                gameScreen.classList.add('hidden');
+                jumpscare.style.display = 'flex';
+                
+                // Animate face zoom
+                requestAnimationFrame(() => {
+                    jumpscareFace.style.transform = 'scale(2)';
+                });
+
+                // Show text
+                setTimeout(() => {
+                    finalText.style.opacity = 1;
+                    finalText.classList.add('glitch');
+                    finalText.setAttribute('data-text', 'LOOK BEHIND YOU');
+                }, 500);
+
+                // Reset cursor
+                document.body.style.cursor = 'default';
+                cursor.style.display = 'none';
+
+            }, 2000);
+        }
+
+        // Prevent context menu
+        document.addEventListener('contextmenu', event => event.preventDefault());
+
+    </script>
+</body>
+</html>
+```
